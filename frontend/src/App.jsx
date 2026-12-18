@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { ArrowRight, Activity } from "lucide-react";
+import {
+  ArrowRight,
+  Activity,
+  Gauge,
+  ShieldCheck,
+  AlertTriangle,
+} from "lucide-react";
 
 export default function App() {
   const [url, setUrl] = useState("https://example.com");
@@ -30,22 +36,24 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 p-6 md:p-12">
       <div className="max-w-4xl mx-auto">
+        {/* Header */}
         <header className="mb-8">
           <div className="flex items-center gap-2 text-blue-600 font-semibold text-sm uppercase tracking-wider mb-1">
             <Activity className="w-4 h-4" /> Computer Networks Observatory
           </div>
           <h1 className="text-3xl font-bold text-slate-900">NetLens</h1>
           <p className="text-slate-600 mt-1">
-            Trace every network layer from typing a URL to loading a webpage.
+            Trace every network layer, diagnose slow sites, and check link safety before you click.
           </p>
         </header>
 
+        {/* Search Input Bar */}
         <form onSubmit={handleTrace} className="flex gap-3 mb-8">
           <input
             type="text"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="Enter a URL (e.g., github.com)"
+            placeholder="Enter a URL (e.g., github.com or http://neverssl.com)"
             className="flex-1 px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
@@ -58,15 +66,18 @@ export default function App() {
           </button>
         </form>
 
+        {/* Error Box */}
         {error && (
           <div className="p-4 mb-6 bg-red-50 border border-red-200 text-red-700 rounded-lg">
             {error}
           </div>
         )}
 
+        {/* Results */}
         {result && (
           <div className="space-y-4">
-            <div className="flex justify-between items-center bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
+            {/* Summary Bar */}
+            <div className="flex flex-wrap justify-between items-center gap-2 bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
               <span className="font-medium text-slate-700">
                 Target: <strong className="text-slate-900">{result.url}</strong>
               </span>
@@ -75,6 +86,59 @@ export default function App() {
               </span>
             </div>
 
+            {/* Verdict Cards: Speed Doctor + Link Safety */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Everyday Speed Doctor */}
+              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2 font-bold text-slate-900">
+                    <Gauge className="w-5 h-5 text-blue-600" />
+                    Speed Doctor
+                  </div>
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">
+                    {result.speed_doctor?.status}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {result.speed_doctor?.verdict}
+                </p>
+              </div>
+
+              {/* Link Safety Check */}
+              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2 font-bold text-slate-900">
+                    {result.link_safety?.level === "Looks Safe" ? (
+                      <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                    ) : (
+                      <AlertTriangle className="w-5 h-5 text-amber-500" />
+                    )}
+                    Link Safety Check
+                  </div>
+                  <span
+                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                      result.link_safety?.level === "Looks Safe"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-amber-50 text-amber-700"
+                    }`}
+                  >
+                    {result.link_safety?.level}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {result.link_safety?.summary}
+                </p>
+                {result.link_safety?.warnings?.length > 0 && (
+                  <ul className="mt-2 space-y-1 text-xs text-amber-700 list-disc list-inside">
+                    {result.link_safety.warnings.map((w, i) => (
+                      <li key={i}>{w}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            {/* 5-Stage Network Layer Breakdown */}
             {result.stages.map((stage) => (
               <div
                 key={stage.step}
@@ -101,12 +165,12 @@ export default function App() {
                   {Object.entries(stage.details).map(([key, val]) => (
                     <div
                       key={key}
-                      className="flex justify-between bg-slate-50 px-3 py-1.5 rounded"
+                      className="flex justify-between gap-3 bg-slate-50 px-3 py-1.5 rounded"
                     >
                       <span className="text-slate-500 capitalize">
                         {key.replaceAll("_", " ")}:
                       </span>
-                      <span className="font-mono font-medium text-slate-800">
+                      <span className="font-mono font-medium text-slate-800 break-all text-right">
                         {String(val)}
                       </span>
                     </div>

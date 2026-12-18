@@ -21,6 +21,7 @@ app.add_middleware(
 @app.get("/api/trace")
 def trace_url(url: str):
     # Ensure the URL starts with http:// or https://
+    url = url.strip()
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
 
@@ -127,6 +128,10 @@ def trace_url(url: str):
             response = client.get(url)
         http_ms = round((time.perf_counter() - t0) * 1000, 2)
 
+        final_url = str(response.url)
+        final_hostname = urlparse(final_url).hostname
+        redirect_count = len(response.history)
+
         stages.append({
             "step": 5,
             "name": "HTTP Request & Response",
@@ -137,10 +142,64 @@ def trace_url(url: str):
                 "http_version": response.http_version,
                 "content_type": response.headers.get("content-type", "unknown"),
                 "payload_bytes": len(response.content),
+                "redirects": redirect_count,
+                "final_url": final_url,
             },
         })
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"HTTP Request failed: {str(e)}")
 
     total_ms = round(sum(s["duration_ms"] for s in stages), 2)
-    return {"url": url, "total_duration_ms": total_ms, "stages": stages}
+
+    # --- EVERYDAY SPEED DOCTOR ---
+    if total_ms < 400:
+        speed_status = "Fast"
+        speed_verdict = "Everything loaded quickly. Both your network and the website server are healthy."
+    elif dns_ms > 200:
+        speed_status = "Slow DNS"
+        speed_verdict = f"DNS lookup took {dns_ms} ms. Your Wi-Fi or ISP DNS may be slow—switching to 1.1.1.1 or 8.8.8.8 usually helps."
+    elif tcp_ms > 150:
+        speed_status = "High Latency"
+        speed_verdict = f"TCP handshake took {tcp_ms} ms. Your connection is slow or the server is physically far away."
+    elif http_ms > 800:
+        speed_status = "Slow Server"
+        speed_verdict = f"Your internet connected quickly, but the website server took {http_ms} ms to respond."
+    else:
+        speed_status = "Moderate"
+        speed_verdict = "The page loaded in a normal range with no major bottleneck."
+
+    # --- IS THIS LINK SAFE? ---
+    safety_warnings = []
+    if not is_https:
+        safety_warnings.append("Uses unencrypted HTTP (data can be intercepted on public Wi-Fi).")
+    if redirect_count >= 2:
+        safety_warnings.append(f"Redirects {redirect_count} times before reaching the final page.")
+    if final_hostname and hostname and final_hostname.replace("www.", "") != hostname.replace("www.", ""):
+        safety_warnings.append(f"Redirects to a different domain: {final_hostname}")
+    if response.status_code >= 400:
+        safety_warnings.append(f"Returned an HTTP error status ({response.status_code}).")
+
+    if not is_https or len(safety_warnings) >= 2:
+        safety_level = "Caution"
+        safety_summary = "Be careful before entering passwords or personal info on this link."
+    elif len(safety_warnings) == 1:
+        safety_level = "Check Details"
+        safety_summary = "Encrypted, but notice the minor warning below."
+    else:
+        safety_level = "Looks Safe"
+        safety_summary = "Encrypted with HTTPS, no suspicious redirects detected."
+
+    return {
+        "url": url,
+        "total_duration_ms": total_ms,
+        "speed_doctor": {
+            "status": speed_status,
+            "verdict": speed_verdict,
+        },
+        "link_safety": {
+            "level": safety_level,
+            "summary": safety_summary,
+            "warnings": safety_warnings,
+        },
+        "stages": stages,
+    }
