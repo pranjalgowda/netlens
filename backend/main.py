@@ -123,9 +123,16 @@ def trace_url(url: str):
 
     # --- STAGE 5: HTTP GET REQUEST & RESPONSE ---
     try:
+        headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/605.1.15 (KHTML, like Gecko) "
+                "Version/17.0 Safari/605.1.15"
+            )
+        }
         t0 = time.perf_counter()
-        with httpx.Client(follow_redirects=True, timeout=10) as client:
-            response = client.get(url)
+        with httpx.Client(follow_redirects=True, timeout=15.0) as client:
+            response = client.get(url, headers=headers)
         http_ms = round((time.perf_counter() - t0) * 1000, 2)
 
         final_url = str(response.url)

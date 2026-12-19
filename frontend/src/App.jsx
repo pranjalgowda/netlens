@@ -54,12 +54,12 @@ export default function App() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="Enter a URL (e.g., github.com or http://neverssl.com)"
-            className="flex-1 px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 min-w-0 px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-sm flex items-center gap-2 disabled:opacity-50"
+            className="shrink-0 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-sm flex items-center gap-2 disabled:opacity-50"
           >
             {loading ? "Tracing..." : "Trace Packet"}
             <ArrowRight className="w-4 h-4" />
@@ -68,7 +68,7 @@ export default function App() {
 
         {/* Error Box */}
         {error && (
-          <div className="p-4 mb-6 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+          <div className="p-4 mb-6 bg-red-50 border border-red-200 text-red-700 rounded-lg break-words">
             {error}
           </div>
         )}
@@ -76,12 +76,15 @@ export default function App() {
         {/* Results */}
         {result && (
           <div className="space-y-4">
-            {/* Summary Bar */}
-            <div className="flex flex-wrap justify-between items-center gap-2 bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
-              <span className="font-medium text-slate-700">
-                Target: <strong className="text-slate-900">{result.url}</strong>
-              </span>
-              <span className="px-3 py-1 bg-emerald-50 text-emerald-700 font-semibold rounded-full text-sm">
+            {/* Summary Bar (fixed to wrap long URLs cleanly) */}
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 bg-white p-4 rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+              <div className="min-w-0 flex-1 text-sm font-medium text-slate-700">
+                <span className="mr-1">Target:</span>
+                <strong className="text-slate-900 break-all">
+                  {result.url}
+                </strong>
+              </div>
+              <span className="shrink-0 self-start px-3 py-1 bg-emerald-50 text-emerald-700 font-semibold rounded-full text-sm">
                 Total Time: {result.total_duration_ms} ms
               </span>
             </div>
@@ -129,7 +132,7 @@ export default function App() {
                   {result.link_safety?.summary}
                 </p>
                 {result.link_safety?.warnings?.length > 0 && (
-                  <ul className="mt-2 space-y-1 text-xs text-amber-700 list-disc list-inside">
+                  <ul className="mt-2 space-y-1 text-xs text-amber-700 list-disc list-inside break-words">
                     {result.link_safety.warnings.map((w, i) => (
                       <li key={i}>{w}</li>
                     ))}
@@ -146,7 +149,7 @@ export default function App() {
               >
                 <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
                   <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">
+                    <span className="w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center shrink-0">
                       {stage.step}
                     </span>
                     <div>
@@ -165,9 +168,9 @@ export default function App() {
                   {Object.entries(stage.details).map(([key, val]) => (
                     <div
                       key={key}
-                      className="flex justify-between gap-3 bg-slate-50 px-3 py-1.5 rounded"
+                      className="flex justify-between gap-3 bg-slate-50 px-3 py-1.5 rounded min-w-0"
                     >
-                      <span className="text-slate-500 capitalize">
+                      <span className="text-slate-500 capitalize shrink-0">
                         {key.replaceAll("_", " ")}:
                       </span>
                       <span className="font-mono font-medium text-slate-800 break-all text-right">
